@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#FF6B35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kookzy">
+<meta name="description" content="AI-powered cooking companion for mood-based recipes, meal planning & cultural food stories">
+<title>Kookzy — Cook for Your Mood</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+/* ===== RESET & ROOT ===== */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --orange:#FF6B35;--orange-light:#FFF0EB;--orange-mid:#FFD4C2;
+  --green:#2D5016;--green-light:#F0F5EA;--green-mid:#A8C87A;
+  --cream:#FFF8DC;--terra:#E07A5F;--sage:#87A96B;
+  --bg:#FFFBF5;--card:#FFFFFF;--border:#EDE4D4;--border2:#F5EEE3;
+  --text:#1A1208;--text2:#5C4E38;--text3:#9C8B70;
+  --shadow:0 2px 16px rgba(255,107,53,.1);--shadow2:0 8px 32px rgba(0,0,0,.08);
+  --radius:16px;--radius2:12px;--nav-h:72px;--header-h:64px;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5}
+
+/* ===== LAYOUT ===== */
+#app{width:100%;height:100vh;max-width:430px;margin:0 auto;position:relative;overflow:hidden;background:var(--bg)}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;transition:transform .32s cubic-bezier(.4,0,.2,1),opacity .32s ease;background:var(--bg)}
+.screen.hidden{transform:translateX(100%);opacity:0;pointer-events:none}
+.screen.slide-left{transform:translateX(-40%);opacity:.6;pointer-events:none}
+.scroll-area{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:calc(var(--nav-h) + 12px)}
+.scroll-area::-webkit-scrollbar{display:none}
+
+/* ===== HEADER ===== */
+.topbar{padding:52px 20px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:var(--bg);position:relative;z-index:10}
+.topbar::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:var(--border2)}
+.logo{font-family:'Poppins',sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.5px;color:var(--text)}
+.logo em{color:var(--orange);font-style:normal}
+.avatar-sm{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--terra),var(--orange));display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;cursor:pointer;flex-shrink:0}
+.icon-btn{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;background:var(--card);border:1px solid var(--border)}
+.notif-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--orange);border-radius:50%;border:2px solid var(--bg)}
+.back-row{display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 0}
+.back-row svg{width:20px;height:20px;stroke:var(--text2);stroke-width:2;fill:none}
+.back-row span{font-size:14px;color:var(--text2)}
+
+/* ===== BOTTOM NAV ===== */
+#bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;height:var(--nav-h);background:rgba(255,255,255,.97);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-top:1px solid var(--border2);display:flex;align-items:center;z-index:200;display:none}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;border:none;background:transparent;font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;color:var(--text3);transition:.2s;padding:8px 0;height:100%}
+.nav-item.active{color:var(--orange)}
+.nav-item svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.8;fill:none;transition:.2s}
+.nav-item.active svg{stroke:var(--orange)}
+.nav-scan-wrap{flex:0 0 64px;display:flex;align-items:center;justify-content:center;padding-bottom:4px}
+.scan-fab{width:54px;height:54px;border-radius:50%;background:var(--orange);border:4px solid var(--bg);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(255,107,53,.45);cursor:pointer;margin-top:-22px;transition:.2s}
+.scan-fab:active{transform:scale(.95)}
+.scan-fab svg{width:22px;height:22px;stroke:#fff;stroke-width:2;fill:none}
+
+/* ===== BUTTONS ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:100px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:500;font-size:14px;transition:.18s;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--orange);color:#fff;padding:13px 24px}
+.btn-primary:hover{background:#f05a20}
+.btn-outline{background:transparent;color:var(--orange);border:1.5px solid var(--orange);padding:11px 20px}
+.btn-ghost{background:var(--orange-light);color:var(--orange);padding:10px 18px}
+.btn-dark{background:var(--green);color:#fff;padding:13px 24px}
+.btn-full{width:100%;padding:15px 24px;font-size:15px}
+.btn-sm{padding:8px 16px;font-size:12px}
+
+/* ===== CARDS ===== */
+.card{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden}
+.card-body{padding:16px}
+.recipe-thumb{width:100%;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#f5e9d8,#ffd4b8);font-size:52px;flex-shrink:0}
+.recipe-thumb.green-bg{background:linear-gradient(135deg,#dff0d2,#c6e6a4)}
+.recipe-thumb.blue-bg{background:linear-gradient(135deg,#d6ebf8,#b0d8f2)}
+.recipe-thumb.yellow-bg{background:linear-gradient(135deg,#fdf3d0,#fde68a)}
+.recipe-thumb.pink-bg{background:linear-gradient(135deg,#fde6e6,#f9c0c0)}
+.recipe-card-title{font-family:'Poppins',sans-serif;font-size:13px;font-weight:600;line-height:1.35;margin-bottom:5px}
+.recipe-meta-row{display:flex;gap:10px;font-size:11px;color:var(--text3)}
+.tag{display:inline-block;font-size:10px;font-weight:600;padding:3px 9px;border-radius:100px;letter-spacing:.2px}
+.tag-orange{background:var(--orange-light);color:var(--orange)}
+.tag-green{background:var(--green-light);color:var(--green)}
+.tag-gray{background:#F2EDE4;color:var(--text2)}
+
+/* ===== SECTION ===== */
+.section{padding:22px 0 6px}
+.section-header{padding:0 20px 14px;display:flex;justify-content:space-between;align-items:center}
+.section-title{font-family:'Poppins',sans-serif;font-size:16px;font-weight:700}
+.see-all{font-size:12px;color:var(--orange);cursor:pointer;font-weight:500}
+.hscroll{display:flex;gap:14px;overflow-x:auto;padding:0 20px 4px;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.hscroll .card{flex:0 0 210px}
+
+/* ===== ONBOARDING ===== */
+#screen-onboard{background:var(--bg);overflow:hidden}
+.ob-container{flex:1;overflow:hidden;position:relative}
+.ob-slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:48px 32px 32px;transition:transform .4s cubic-bezier(.4,0,.2,1);overflow-y:auto}
+.ob-slide.prev{transform:translateX(-100%)}
+.ob-slide.next{transform:translateX(100%)}
+.ob-slide.current{transform:translateX(0)}
+.ob-icon{font-size:72px;margin-bottom:24px;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.ob-title{font-family:'Poppins',sans-serif;font-size:28px;font-weight:800;text-align:center;margin-bottom:10px;line-height:1.2}
+.ob-sub{font-size:15px;color:var(--text2);text-align:center;line-height:1.7;margin-bottom:28px;max-width:320px}
+.option-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-bottom:28px}
+.opt-chip{padding:13px 10px;border-radius:14px;border:2px solid var(--border);cursor:pointer;font-size:13px;font-weight:500;text-align:center;transition:.18s;background:var(--card);color:var(--text2)}
+.opt-chip:hover{border-color:var(--orange-mid)}
+.opt-chip.on{border-color:var(--orange);background:var(--orange-light);color:var(--orange)}
+.progress-bar{display:flex;gap:8px;margin-bottom:28px}
+.prog-dot{height:6px;border-radius:100px;background:var(--border);transition:.3s}
+.prog-dot.done{background:var(--orange);width:24px}
+.prog-dot:not(.done){width:6px}
+.ob-footer{width:100%;padding:16px 32px 32px;flex-shrink:0;background:var(--bg)}
+
+/* ===== HOME ===== */
+.mood-bar{padding:0 20px 20px;display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}
+.mood-bar::-webkit-scrollbar{display:none}
+.mood-chip{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;padding:11px 14px;border-radius:14px;border:2px solid var(--border2);background:var(--card);font-size:10px;font-weight:600;color:var(--text3);transition:.18s}
+.mood-chip .em{font-size:22px}
+.mood-chip.on{border-color:var(--orange);background:var(--orange-light);color:var(--orange)}
+.hero-banner{margin:0 20px 22px;border-radius:var(--radius);background:var(--green);padding:22px 20px;position:relative;overflow:hidden;cursor:pointer}
+.hero-banner::before{content:'';position:absolute;right:-20px;bottom:-20px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.07)}
+.hero-banner::after{content:'';position:absolute;right:20px;bottom:-30px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.05)}
+.hero-eyebrow{font-size:10px;font-weight:700;color:rgba(255,255,255,.6);letter-spacing:.8px;margin-bottom:6px}
+.hero-title{font-family:'Playfair Display',serif;font-size:20px;color:#fff;margin-bottom:6px;line-height:1.3}
+.hero-sub{font-size:12px;color:rgba(255,255,255,.65);margin-bottom:18px}
+.today-card{margin:0 20px 6px;border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;background:var(--card)}
+.meal-row{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-bottom:1px solid var(--border2)}
+.meal-row:last-child{border-bottom:none}
+.meal-label{font-size:9px;font-weight:700;color:var(--text3);letter-spacing:.6px;margin-bottom:3px}
+.meal-name{font-size:13px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:4px 10px;border-radius:100px}
+.pill-green{background:var(--green-light);color:var(--green)}
+.pill-orange{background:var(--orange-light);color:var(--orange)}
+.pill-gray{background:#F2EDE4;color:var(--text2)}
+.cultural-card{margin:0 20px;border-radius:var(--radius);border:1px solid var(--border);background:var(--card);display:flex;gap:14px;align-items:center;padding:16px;cursor:pointer}
+.cultural-em{font-size:40px;flex-shrink:0}
+.cultural-by{font-size:10px;color:var(--text3);font-weight:600;margin-bottom:4px;letter-spacing:.3px}
+.cultural-title{font-family:'Poppins',sans-serif;font-size:14px;font-weight:700;margin-bottom:4px}
+.cultural-preview{font-size:12px;color:var(--text2);line-height:1.5}
+
+/* ===== DISCOVER ===== */
+.search-wrap{padding:14px 20px;position:relative}
+.search-input{width:100%;border:1.5px solid var(--border);border-radius:100px;padding:11px 20px 11px 44px;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;background:var(--card);color:var(--text);transition:.2s}
+.search-input:focus{border-color:var(--orange)}
+.search-icon{position:absolute;left:34px;top:50%;transform:translateY(-50%);color:var(--text3)}
+.search-icon svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none}
+.filter-row{padding:0 20px 16px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.filter-row::-webkit-scrollbar{display:none}
+.filter-chip{flex:0 0 auto;padding:7px 16px;border-radius:100px;font-size:12px;font-weight:500;cursor:pointer;border:1.5px solid var(--border);background:var(--card);color:var(--text2);transition:.18s;white-space:nowrap}
+.filter-chip.on{background:var(--orange);border-color:var(--orange);color:#fff}
+.recipe-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 20px}
+
+/* ===== PANTRY ===== */
+.pantry-scan-bar{margin:14px 20px;border-radius:var(--radius2);background:linear-gradient(135deg,#FFF4EF,#fff8f5);border:1px solid var(--orange-mid);padding:16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.pantry-scan-label{font-size:11px;font-weight:700;color:var(--orange);letter-spacing:.5px;margin-bottom:4px}
+.pantry-scan-sub{font-size:12px;color:var(--text2)}
+.pantry-scan-btn{width:48px;height:48px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.cat-label{font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.6px;padding:18px 20px 8px;text-transform:uppercase}
+.pantry-item{display:flex;align-items:center;gap:14px;padding:13px 20px;border-bottom:1px solid var(--border2);background:var(--card)}
+.pantry-item:last-child{border-bottom:none}
+.pantry-icon{width:44px;height:44px;border-radius:12px;background:#F5F0E8;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.pantry-name{font-size:14px;font-weight:600;margin-bottom:2px}
+.pantry-qty{font-size:12px;color:var(--text3)}
+.expiry{font-size:10px;font-weight:600;padding:3px 9px;border-radius:100px}
+.exp-ok{background:var(--green-light);color:var(--green)}
+.exp-soon{background:var(--orange-light);color:var(--orange)}
+.exp-long{background:#F2EDE4;color:var(--text3)}
+
+/* ===== RECIPE DETAIL ===== */
+.recipe-hero{width:100%;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;font-size:90px;position:relative;flex-shrink:0}
+.recipe-hero-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.55),transparent)}
+.recipe-hero-actions{position:absolute;top:52px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center}
+.hero-icon-btn{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.25);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;cursor:pointer;border:none}
+.hero-icon-btn svg{width:18px;height:18px;stroke:#fff;stroke-width:2;fill:none}
+.story-block{background:linear-gradient(135deg,#F0F5EA,#e8f5e0);border-radius:var(--radius2);padding:16px;border-left:3px solid var(--sage)}
+.story-label{font-size:10px;font-weight:700;color:var(--green);letter-spacing:.6px;margin-bottom:6px}
+.story-text{font-size:13px;color:var(--text);line-height:1.75}
+.nutr-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.nutr-box{background:var(--card);border-radius:var(--radius2);border:1px solid var(--border2);padding:12px 8px;text-align:center}
+.nutr-val{font-family:'Poppins',sans-serif;font-size:16px;font-weight:700;color:var(--orange)}
+.nutr-label{font-size:9px;color:var(--text3);margin-top:2px;font-weight:600}
+.ing-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border2)}
+.ing-row:last-child{border-bottom:none}
+.ing-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ing-dot.have{background:var(--sage)}
+.ing-dot.need{background:var(--orange)}
+.ing-name{flex:1;font-size:14px}
+.ing-qty{font-size:12px;color:var(--text3)}
+.step-item{display:flex;gap:14px;padding:14px;background:var(--card);border-radius:var(--radius2);border:1px solid var(--border2)}
+.step-num{width:30px;height:30px;border-radius:50%;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Poppins',sans-serif;font-weight:700;font-size:13px;flex-shrink:0}
+.step-text{font-size:13px;line-height:1.65;color:var(--text);padding-top:4px}
+.timer-btn{display:inline-flex;align-items:center;gap:5px;margin-top:8px;font-size:11px;font-weight:600;color:var(--orange);background:var(--orange-light);padding:5px 12px;border-radius:100px;cursor:pointer}
+
+/* ===== PLAN ===== */
+.day-scroll{display:flex;gap:8px;overflow-x:auto;padding:14px 20px;scrollbar-width:none}
+.day-scroll::-webkit-scrollbar{display:none}
+.day-pill{flex:0 0 auto;text-align:center;padding:10px 16px;border-radius:100px;border:1.5px solid var(--border);background:var(--card);cursor:pointer;font-size:12px;font-weight:600;color:var(--text3);transition:.18s}
+.day-pill.on{background:var(--orange);border-color:var(--orange);color:#fff}
+.nutr-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 20px 16px}
+.nutr-mini{background:var(--card);border-radius:var(--radius2);border:1px solid var(--border2);padding:10px 8px;text-align:center}
+.nutr-mini-val{font-family:'Poppins',sans-serif;font-size:15px;font-weight:700;color:var(--orange)}
+.nutr-mini-label{font-size:9px;color:var(--text3);font-weight:600;margin-top:1px}
+.meal-slot{border-radius:var(--radius2);border:2px dashed var(--border);padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;cursor:pointer;transition:.18s;min-height:110px;background:var(--card)}
+.meal-slot:hover{border-color:var(--orange-mid)}
+.meal-slot-filled{border:1px solid var(--border);border-style:solid;align-items:flex-start;background:var(--card)}
+.slot-label{font-size:9px;font-weight:700;color:var(--text3);letter-spacing:.6px;margin-bottom:4px}
+.slot-em{font-size:28px;margin-bottom:6px}
+.slot-name{font-family:'Poppins',sans-serif;font-size:13px;font-weight:700}
+.slot-cal{font-size:11px;color:var(--text3);margin-top:3px}
+.slot-add-icon{font-size:24px;color:var(--border);margin-bottom:4px}
+.slot-add-label{font-size:12px;color:var(--text3);font-weight:500}
+
+/* ===== COMMUNITY ===== */
+.comm-card{margin:0 20px 18px;border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;background:var(--card);cursor:pointer}
+.comm-img{width:100%;height:200px;display:flex;align-items:center;justify-content:center;font-size:72px;position:relative}
+.comm-body{padding:16px}
+.comm-author{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.comm-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.comm-name{font-size:13px;font-weight:600}
+.comm-loc{font-size:11px;color:var(--text3)}
+.comm-title{font-family:'Poppins',sans-serif;font-size:15px;font-weight:700;margin-bottom:6px}
+.comm-story{font-size:13px;color:var(--text2);line-height:1.65;margin-bottom:12px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.comm-actions{display:flex;gap:16px;font-size:12px;color:var(--text3);align-items:center}
+.comm-action{display:flex;align-items:center;gap:5px;cursor:pointer;transition:.18s}
+.comm-action:hover{color:var(--orange)}
+.comm-fab{position:fixed;bottom:calc(var(--nav-h) + 16px);right:calc(50% - 200px);width:52px;height:52px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 24px rgba(255,107,53,.45);cursor:pointer;z-index:100;border:none}
+.comm-fab svg{width:24px;height:24px;stroke:#fff;stroke-width:2;fill:none}
+
+/* ===== PROFILE ===== */
+.profile-hero{background:linear-gradient(150deg,var(--green),#4a7a20);padding:52px 24px 28px;text-align:center;position:relative;overflow:hidden}
+.profile-hero::before{content:'🌿';position:absolute;right:-10px;top:-10px;font-size:100px;opacity:.1}
+.profile-avatar-lg{width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,var(--terra),var(--orange));display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 12px;border:4px solid rgba(255,255,255,.3)}
+.profile-name{font-family:'Poppins',sans-serif;font-size:20px;font-weight:700;color:#fff}
+.profile-loc{font-size:12px;color:rgba(255,255,255,.65);margin-top:3px}
+.profile-stats{display:flex;justify-content:center;gap:28px;margin-top:18px}
+.pstat-num{font-family:'Poppins',sans-serif;font-size:20px;font-weight:800;color:#fff}
+.pstat-label{font-size:11px;color:rgba(255,255,255,.6)}
+.tab-bar{display:flex;border-bottom:2px solid var(--border2);padding:0 20px}
+.tab{padding:12px 0;margin-right:24px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text3);border-bottom:2px solid transparent;margin-bottom:-2px;transition:.18s}
+.tab.on{color:var(--orange);border-bottom-color:var(--orange)}
+.achievement-row{display:flex;gap:10px;overflow-x:auto;padding:14px 20px 4px;scrollbar-width:none}
+.achievement-row::-webkit-scrollbar{display:none}
+.badge-card{flex:0 0 auto;text-align:center;width:76px;padding:12px 8px;border-radius:var(--radius2);border:1px solid var(--border);background:var(--card)}
+.badge-em{font-size:28px;margin-bottom:6px}
+.badge-name{font-size:10px;font-weight:600;color:var(--text3);line-height:1.3}
+
+/* ===== AI CHEF ===== */
+#screen-ai{background:var(--bg)}
+.ai-topbar{padding:52px 20px 14px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--border2);flex-shrink:0;background:var(--bg)}
+.ai-avatar{width:40px;height:40px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.ai-name{font-family:'Poppins',sans-serif;font-weight:700;font-size:15px}
+.ai-status{font-size:11px;color:var(--sage);font-weight:500;display:flex;align-items:center;gap:4px}
+.online-dot{width:6px;height:6px;border-radius:50%;background:var(--sage);display:inline-block}
+.chat-area{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chat-area::-webkit-scrollbar{display:none}
+.bubble{max-width:88%;padding:13px 16px;border-radius:18px;font-size:14px;line-height:1.65;animation:popIn .25s ease}
+@keyframes popIn{from{opacity:0;transform:scale(.96) translateY(4px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.bubble.ai{background:var(--card);border:1px solid var(--border2);align-self:flex-start;border-bottom-left-radius:4px;color:var(--text)}
+.bubble.user{background:var(--orange);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.quick-chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 8px}
+.qchip{font-size:12px;font-weight:500;padding:8px 14px;border-radius:100px;border:1.5px solid var(--border);background:var(--card);color:var(--text2);cursor:pointer;transition:.18s}
+.qchip:hover{border-color:var(--orange);color:var(--orange)}
+.chat-input-row{padding:10px 20px 20px;display:flex;gap:10px;border-top:1px solid var(--border2);background:var(--bg);flex-shrink:0}
+.chat-input-box{flex:1;border:1.5px solid var(--border);border-radius:100px;padding:11px 18px;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;background:var(--card);color:var(--text);resize:none;transition:.2s}
+.chat-input-box:focus{border-color:var(--orange)}
+.chat-send{width:44px;height:44px;border-radius:50%;background:var(--orange);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.18s}
+.chat-send:active{transform:scale(.93)}
+.chat-send svg{width:18px;height:18px;stroke:#fff;stroke-width:2;fill:none}
+.typing-dots span{display:inline-block;width:6px;height:6px;background:var(--text3);border-radius:50%;margin:0 2px;animation:blink 1.2s infinite}
+.typing-dots span:nth-child(2){animation-delay:.2s}
+.typing-dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,60%,100%{transform:scale(1);opacity:.5}30%{transform:scale(1.3);opacity:1}}
+
+/* ===== SETTINGS ===== */
+.settings-section{padding:20px 20px 4px}
+.settings-title{font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.6px;margin-bottom:12px;text-transform:uppercase}
+.settings-item{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--card);border-bottom:1px solid var(--border2);cursor:pointer}
+.settings-item:first-of-type{border-radius:var(--radius2) var(--radius2) 0 0}
+.settings-item:last-of-type{border-radius:0 0 var(--radius2) var(--radius2);border-bottom:none}
+.settings-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.settings-label{flex:1;font-size:14px;font-weight:500}
+.settings-arrow{color:var(--text3)}
+.settings-arrow svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none}
+.toggle{width:44px;height:24px;border-radius:100px;background:var(--border);cursor:pointer;position:relative;transition:.25s;flex-shrink:0}
+.toggle.on{background:var(--orange)}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.25s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.toggle.on::after{left:23px}
+
+/* ===== API KEY MODAL ===== */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-sheet{background:var(--card);border-radius:24px 24px 0 0;padding:28px 24px 40px;width:100%;max-width:430px;animation:slideUp .3s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:40px;height:4px;border-radius:100px;background:var(--border);margin:0 auto 24px}
+.modal-title{font-family:'Poppins',sans-serif;font-size:20px;font-weight:700;margin-bottom:8px}
+.modal-sub{font-size:13px;color:var(--text2);line-height:1.65;margin-bottom:20px}
+.modal-input{width:100%;border:1.5px solid var(--border);border-radius:12px;padding:13px 16px;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;background:var(--bg);color:var(--text);margin-bottom:14px;transition:.2s}
+.modal-input:focus{border-color:var(--orange)}
+.modal-link{font-size:12px;color:var(--orange);text-decoration:none;display:block;margin-bottom:20px}
+
+/* ===== SHOPPING LIST ===== */
+.shop-item{display:flex;align-items:center;gap:14px;padding:13px 20px;background:var(--card);border-bottom:1px solid var(--border2)}
+.shop-check{width:22px;height:22px;border-radius:6px;border:2px solid var(--border);cursor:pointer;flex-shrink:0;transition:.18s;display:flex;align-items:center;justify-content:center}
+.shop-check.done{background:var(--green);border-color:var(--green)}
+.shop-check.done::after{content:'✓';color:#fff;font-size:12px;font-weight:700}
+.shop-name{font-size:14px;transition:.2s;flex:1}
+.shop-item.checked .shop-name{text-decoration:line-through;color:var(--text3)}
+.shop-qty{font-size:12px;color:var(--text3)}
+
+/* ===== UTILITIES ===== */
+.mt-8{margin-top:8px}.mt-12{margin-top:12px}.mt-16{margin-top:16px}.mt-20{margin-top:20px}
+.mb-8{margin-bottom:8px}.mb-12{margin-bottom:12px}.mb-16{margin-bottom:16px}.mb-20{margin-bottom:20px}
+.px-20{padding:0 20px}.py-16{padding:16px 0}
+.flex{display:flex}.items-center{align-items:center}.justify-between{justify-content:space-between}.gap-8{gap:8px}.gap-12{gap:12px}
+.fw-bold{font-weight:700}.text-sm{font-size:13px}.text-muted{color:var(--text3)}
+.divider{height:1px;background:var(--border2);margin:0 20px}
+.gap-col{display:flex;flex-direction:column;gap:12px;padding:0 20px}
+.rating{display:flex;gap:3px;font-size:14px}
+.star-on{color:#FFB800}.star-off{color:#DDD}
+.pb-nav{padding-bottom:calc(var(--nav-h) + 20px)}
+@media(max-width:375px){.ob-title{font-size:24px}.ob-icon{font-size:60px}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ======== ONBOARDING ======== -->
+<div class="screen" id="screen-onboard">
+  <div class="ob-container">
+    <div class="ob-slide current" id="ob-0">
+      <div class="ob-icon">🍳</div>
+      <h1 class="ob-title">Welcome to Kook<em style="color:var(--orange)">zy</em></h1>
+      <p class="ob-sub">Your AI-powered cooking companion that cooks for your <em>mood</em>, culture, and wellness goals.</p>
+      <div class="progress-bar"><div class="prog-dot done"></div><div class="prog-dot"></div><div class="prog-dot"></div><div class="prog-dot"></div></div>
+      <button class="btn btn-primary btn-full" onclick="obNext(1)">Let's Get Started →</button>
+      <p style="margin-top:14px;font-size:13px;text-align:center"><span style="color:var(--text3)">Already have an account?</span> <span style="color:var(--orange);cursor:pointer;font-weight:600" onclick="goTo('home')">Sign In</span></p>
+    </div>
+    <div class="ob-slide next" id="ob-1">
+      <div class="ob-icon">🥗</div>
+      <h1 class="ob-title">Your Dietary Vibe</h1>
+      <p class="ob-sub">Select your preferences so we can tailor every recommendation.</p>
+      <div class="option-grid">
+        <div class="opt-chip on" onclick="toggleOpt(this)">🌿 Vegetarian</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">🌱 Vegan</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">🐟 Pescatarian</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">🥩 Omnivore</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">🌾 Gluten-Free</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">🥛 Dairy-Free</div>
+      </div>
+      <div class="progress-bar"><div class="prog-dot done"></div><div class="prog-dot done"></div><div class="prog-dot"></div><div class="prog-dot"></div></div>
+      <button class="btn btn-primary btn-full" onclick="obNext(2)">Continue →</button>
+    </div>
+    <div class="ob-slide next" id="ob-2">
+      <div class="ob-icon">🎯</div>
+      <h1 class="ob-title">Wellness Goals</h1>
+      <p class="ob-sub">What are you working towards? We'll align your meals accordingly.</p>
+      <div class="option-grid">
+        <div class="opt-chip on" onclick="toggleOpt(this)">💪 Build Muscle</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">🔥 Lose Weight</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">⚡ More Energy</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">😌 Reduce Stress</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">🧘 General Wellness</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">🌙 Better Sleep</div>
+      </div>
+      <div class="progress-bar"><div class="prog-dot done"></div><div class="prog-dot done"></div><div class="prog-dot done"></div><div class="prog-dot"></div></div>
+      <button class="btn btn-primary btn-full" onclick="obNext(3)">Almost There →</button>
+    </div>
+    <div class="ob-slide next" id="ob-3">
+      <div class="ob-icon">🌍</div>
+      <h1 class="ob-title">Cultural Curiosities</h1>
+      <p class="ob-sub">Which cuisines excite your taste buds?</p>
+      <div class="option-grid">
+        <div class="opt-chip on" onclick="toggleOpt(this)">🇮🇳 South Asian</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">🇯🇵 Japanese</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">🇮🇹 Italian</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">🇲🇽 Mexican</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">🇹🇭 Thai</div>
+        <div class="opt-chip" onclick="toggleOpt(this)">🌍 African</div>
+      </div>
+      <div class="progress-bar"><div class="prog-dot done"></div><div class="prog-dot done"></div><div class="prog-dot done"></div><div class="prog-dot done"></div></div>
+      <button class="btn btn-primary btn-full" onclick="finishOnboard()" style="font-size:16px">Start Cooking! 🍽️</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== HOME ======== -->
+<div class="screen hidden" id="screen-home">
+  <div class="scroll-area">
+    <div class="topbar">
+      <div class="logo">Kook<em>zy</em></div>
+      <div class="flex items-center gap-8">
+        <div class="icon-btn" onclick="goTo('notifications')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <div class="notif-dot"></div>
+        </div>
+        <div class="avatar-sm" onclick="goTo('profile')">SP</div>
+      </div>
+    </div>
+    <div class="section" style="padding-top:16px">
+      <div class="section-header"><div class="section-title">How are you feeling? 🌤️</div></div>
+      <div class="mood-bar">
+        <div class="mood-chip on" onclick="selectMood(this)"><div class="em">😊</div>Joyful</div>
+        <div class="mood-chip" onclick="selectMood(this)"><div class="em">😤</div>Stressed</div>
+        <div class="mood-chip" onclick="selectMood(this)"><div class="em">⚡</div>Energetic</div>
+        <div class="mood-chip" onclick="selectMood(this)"><div class="em">🤗</div>Cozy</div>
+        <div class="mood-chip" onclick="selectMood(this)"><div class="em">🌍</div>Adventurous</div>
+        <div class="mood-chip" onclick="selectMood(this)"><div class="em">😴</div>Tired</div>
+        <div class="mood-chip" onclick="selectMood(this)"><div class="em">🥳</div>Celebratory</div>
+      </div>
+    </div>
+    <div class="hero-banner" onclick="goTo('ai')">
+      <div class="hero-eyebrow">AI CHEF • POWERED BY CLAUDE</div>
+      <div class="hero-title">Ask me anything about food 🤖</div>
+      <div class="hero-sub">Get recipe suggestions, substitutions & cultural stories</div>
+      <button class="btn btn-white" style="background:#fff;color:var(--green);font-weight:700;padding:10px 20px;font-size:13px">Chat with AI Chef →</button>
+    </div>
+    <div class="section">
+      <div class="section-header"><div class="section-title">Mood Picks ✨</div><span class="see-all" onclick="goTo('discover')">See all</span></div>
+      <div class="hscroll">
+        <div class="card" onclick="openRecipe('dal')" style="cursor:pointer">
+          <div class="recipe-thumb">🍲</div>
+          <div class="card-body">
+            <div class="flex gap-8 mb-8"><span class="tag tag-orange">Comfort</span><span class="tag tag-green">Veg</span></div>
+            <div class="recipe-card-title">Masoor Dal Tadka</div>
+            <div class="recipe-meta-row"><span>⏱ 30 min</span><span>⭐ 4.8</span><span>🌶 Mild</span></div>
+          </div>
+        </div>
+        <div class="card" onclick="openRecipe('biryani')" style="cursor:pointer">
+          <div class="recipe-thumb yellow-bg">🍛</div>
+          <div class="card-body">
+            <div class="flex gap-8 mb-8"><span class="tag tag-orange">Festive</span></div>
+            <div class="recipe-card-title">Hyderabadi Dum Biryani</div>
+            <div class="recipe-meta-row"><span>⏱ 90 min</span><span>⭐ 4.9</span><span>🌶 Hot</span></div>
+          </div>
+        </div>
+        <div class="card" onclick="openRecipe('ramen')" style="cursor:pointer">
+          <div class="recipe-thumb blue-bg">🍜</div>
+          <div class="card-body">
+            <div class="flex gap-8 mb-8"><span class="tag tag-gray">Japanese</span></div>
+            <div class="recipe-card-title">Tonkotsu Ramen</div>
+            <div class="recipe-meta-row"><span>⏱ 60 min</span><span>⭐ 4.7</span><span>🌶 Medium</span></div>
+          </div>
+        </div>
+        <div class="card" onclick="openRecipe('curry')" style="cursor:pointer">
+          <div class="recipe-thumb green-bg">🥘</div>
+          <div class="card-body">
+            <div class="flex gap-8 mb-8"><span class="tag tag-gray">Thai</span></div>
+            <div class="recipe-card-title">Thai Green Curry</div>
+            <div class="recipe-meta-row"><span>⏱ 40 min</span><span>⭐ 4.6</span><span>🌶 Medium</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-header"><div class="section-title">Today's Meal Plan 📅</div><span class="see-all" onclick="goTo('plan')">Edit</span></div>
+      <div class="today-card">
+        <div class="meal-row"><div><div class="meal-label">BREAKFAST</div><div class="meal-name">Avocado Toast + Eggs</div></div><span class="pill pill-green">✓ Done</span></div>
+        <div class="meal-row" style="background:#FFFBF8"><div><div class="meal-label">LUNCH</div><div class="meal-name">Masoor Dal + Basmati Rice</div></div><span class="pill pill-orange">📍 Now</span></div>
+        <div class="meal-row"><div><div class="meal-label">DINNER</div><div class="meal-name" style="color:var(--text3)">Not planned yet</div></div><button class="btn btn-ghost btn-sm" onclick="goTo('plan')">Plan it</button></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-header"><div class="section-title">Cultural Spotlight 🌍</div><span class="see-all" onclick="goTo('community')">See all</span></div>
+      <div class="cultural-card" onclick="goTo('community')">
+        <div class="cultural-em">🫕</div>
+        <div>
+          <div class="cultural-by">SHARED BY PRIYA FROM CHENNAI</div>
+          <div class="cultural-title">Chettinad Chicken Curry</div>
+          <div class="cultural-preview">A 300-year old recipe passed down through generations of the Chettinad community...</div>
+        </div>
+      </div>
+    </div>
+    <div class="section pb-nav">
+      <div class="section-header"><div class="section-title">Waste Less 🌱</div></div>
+      <div style="margin:0 20px;background:linear-gradient(135deg,#F0F5EA,#e4f0d4);border-radius:var(--radius);padding:18px;border:1px solid #c6e0a4">
+        <div style="font-size:11px;font-weight:700;color:var(--green);letter-spacing:.5px;margin-bottom:6px">EXPIRING SOON IN YOUR PANTRY</div>
+        <div style="font-size:14px;font-weight:600;margin-bottom:4px">🥬 Spinach · 🐔 Chicken Breast</div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:14px">Use these before they expire tomorrow</div>
+        <button class="btn btn-dark btn-sm" onclick="openRecipe('dal')">Find Recipes for These →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== DISCOVER ======== -->
+<div class="screen hidden" id="screen-discover">
+  <div class="scroll-area">
+    <div class="topbar"><div class="logo">Kook<em>zy</em></div><div class="avatar-sm" onclick="goTo('profile')">SP</div></div>
+    <div class="search-wrap">
+      <div class="search-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+      <input class="search-input" placeholder="Search recipes, cuisines, ingredients…" />
+    </div>
+    <div class="filter-row">
+      <div class="filter-chip on">All</div>
+      <div class="filter-chip">⚡ Quick &lt;30m</div>
+      <div class="filter-chip">🇮🇳 Indian</div>
+      <div class="filter-chip">🇯🇵 Japanese</div>
+      <div class="filter-chip">🇮🇹 Italian</div>
+      <div class="filter-chip">🌱 Vegan</div>
+      <div class="filter-chip">💪 High Protein</div>
+      <div class="filter-chip">🌶 Spicy</div>
+    </div>
+    <div class="recipe-grid pb-nav">
+      <div class="card" onclick="openRecipe('dal')" style="cursor:pointer"><div class="recipe-thumb">🍲</div><div class="card-body"><div class="recipe-card-title">Masoor Dal Tadka</div><div class="recipe-meta-row"><span>30 min</span><span>⭐4.8</span></div></div></div>
+      <div class="card" onclick="openRecipe('biryani')" style="cursor:pointer"><div class="recipe-thumb yellow-bg">🍛</div><div class="card-body"><div class="recipe-card-title">Dum Biryani</div><div class="recipe-meta-row"><span>90 min</span><span>⭐4.9</span></div></div></div>
+      <div class="card" onclick="openRecipe('ramen')" style="cursor:pointer"><div class="recipe-thumb blue-bg">🍜</div><div class="card-body"><div class="recipe-card-title">Tonkotsu Ramen</div><div class="recipe-meta-row"><span>60 min</span><span>⭐4.7</span></div></div></div>
+      <div class="card" onclick="openRecipe('curry')" style="cursor:pointer"><div class="recipe-thumb green-bg">🥘</div><div class="card-body"><div class="recipe-card-title">Thai Green Curry</div><div class="recipe-meta-row"><span>40 min</span><span>⭐4.6</span></div></div></div>
+      <div class="card" onclick="openRecipe('pasta')" style="cursor:pointer"><div class="recipe-thumb pink-bg">🍝</div><div class="card-body"><div class="recipe-card-title">Pesto Pasta</div><div class="recipe-meta-row"><span>25 min</span><span>⭐4.5</span></div></div></div>
+      <div class="card" onclick="openRecipe('shawarma')" style="cursor:pointer"><div class="recipe-thumb yellow-bg">🥙</div><div class="card-body"><div class="recipe-card-title">Shawarma Wrap</div><div class="recipe-meta-row"><span>35 min</span><span>⭐4.7</span></div></div></div>
+      <div class="card" onclick="openRecipe('dal')" style="cursor:pointer"><div class="recipe-thumb">🫕</div><div class="card-body"><div class="recipe-card-title">Chana Masala</div><div class="recipe-meta-row"><span>45 min</span><span>⭐4.8</span></div></div></div>
+      <div class="card" onclick="openRecipe('ramen')" style="cursor:pointer"><div class="recipe-thumb blue-bg">🍱</div><div class="card-body"><div class="recipe-card-title">Chicken Teriyaki</div><div class="recipe-meta-row"><span>35 min</span><span>⭐4.6</span></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== PANTRY ======== -->
+<div class="screen hidden" id="screen-pantry">
+  <div class="scroll-area">
+    <div class="topbar"><div style="font-family:'Poppins',sans-serif;font-size:18px;font-weight:700">My Pantry 🧺</div><button class="btn btn-ghost btn-sm">+ Add</button></div>
+    <div class="pantry-scan-bar">
+      <div><div class="pantry-scan-label">SCAN INGREDIENTS</div><div class="pantry-scan-sub">Point camera at your fridge</div></div>
+      <div class="pantry-scan-btn">📷</div>
+    </div>
+    <div class="card" style="margin:0 20px;border-radius:var(--radius);overflow:visible">
+      <div class="cat-label" style="padding:14px 16px 8px">VEGETABLES & FRUITS</div>
+      <div class="pantry-item"><div class="pantry-icon">🍅</div><div style="flex:1"><div class="pantry-name">Tomatoes</div><div class="pantry-qty">4 pieces</div></div><span class="expiry exp-ok">3 days</span></div>
+      <div class="pantry-item"><div class="pantry-icon">🧅</div><div style="flex:1"><div class="pantry-name">Onions</div><div class="pantry-qty">1 kg</div></div><span class="expiry exp-long">7 days</span></div>
+      <div class="pantry-item"><div class="pantry-icon">🥬</div><div style="flex:1"><div class="pantry-name">Spinach</div><div class="pantry-qty">200g</div></div><span class="expiry exp-soon">Tomorrow!</span></div>
+      <div class="pantry-item"><div class="pantry-icon">🫚</div><div style="flex:1"><div class="pantry-name">Garlic</div><div class="pantry-qty">1 bulb</div></div><span class="expiry exp-long">2 weeks</span></div>
+      <div class="cat-label" style="padding:16px 16px 8px">PROTEINS</div>
+      <div class="pantry-item"><div class="pantry-icon">🐔</div><div style="flex:1"><div class="pantry-name">Chicken Breast</div><div class="pantry-qty">500g</div></div><span class="expiry exp-soon">2 days!</span></div>
+      <div class="pantry-item"><div class="pantry-icon">🥚</div><div style="flex:1"><div class="pantry-name">Eggs</div><div class="pantry-qty">6 eggs</div></div><span class="expiry exp-long">10 days</span></div>
+      <div class="cat-label" style="padding:16px 16px 8px">GRAINS & PULSES</div>
+      <div class="pantry-item"><div class="pantry-icon">🍚</div><div style="flex:1"><div class="pantry-name">Basmati Rice</div><div class="pantry-qty">2 kg</div></div><span class="expiry exp-long">Long shelf</span></div>
+      <div class="pantry-item"><div class="pantry-icon">🫘</div><div style="flex:1"><div class="pantry-name">Masoor Dal</div><div class="pantry-qty">500g</div></div><span class="expiry exp-long">Long shelf</span></div>
+      <div class="pantry-item" style="border-bottom:none"><div class="pantry-icon">🌾</div><div style="flex:1"><div class="pantry-name">Whole Wheat Flour</div><div class="pantry-qty">1 kg</div></div><span class="expiry exp-long">3 months</span></div>
+    </div>
+    <div style="padding:20px 20px 0" class="pb-nav">
+      <button class="btn btn-primary btn-full" onclick="openRecipe('dal')">🍳 Find Recipes with My Pantry</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== MEAL PLAN ======== -->
+<div class="screen hidden" id="screen-plan">
+  <div class="scroll-area">
+    <div class="topbar"><div style="font-family:'Poppins',sans-serif;font-size:18px;font-weight:700">Meal Planner 📅</div><button class="btn btn-outline btn-sm">Share</button></div>
+    <div class="day-scroll">
+      <div class="day-pill on">Mon 10</div>
+      <div class="day-pill">Tue 11</div>
+      <div class="day-pill">Wed 12</div>
+      <div class="day-pill">Thu 13</div>
+      <div class="day-pill">Fri 14</div>
+      <div class="day-pill">Sat 15</div>
+      <div class="day-pill">Sun 16</div>
+    </div>
+    <div class="nutr-summary">
+      <div class="nutr-mini"><div class="nutr-mini-val">1840</div><div class="nutr-mini-label">CALORIES</div></div>
+      <div class="nutr-mini"><div class="nutr-mini-val">92g</div><div class="nutr-mini-label">PROTEIN</div></div>
+      <div class="nutr-mini"><div class="nutr-mini-val">48g</div><div class="nutr-mini-label">FAT</div></div>
+      <div class="nutr-mini"><div class="nutr-mini-val">220g</div><div class="nutr-mini-label">CARBS</div></div>
+    </div>
+    <div class="gap-col pb-nav">
+      <div class="meal-slot meal-slot-filled" onclick="openRecipe('dal')">
+        <div class="slot-label">BREAKFAST · 8:00 AM</div>
+        <div class="slot-em">🥑</div>
+        <div class="slot-name">Avocado Toast + Eggs</div>
+        <div class="slot-cal">340 cal · 18g protein</div>
+      </div>
+      <div class="meal-slot meal-slot-filled" onclick="openRecipe('dal')">
+        <div class="slot-label">LUNCH · 1:00 PM</div>
+        <div class="slot-em">🍲</div>
+        <div class="slot-name">Masoor Dal Tadka + Rice</div>
+        <div class="slot-cal">520 cal · 24g protein</div>
+      </div>
+      <div class="meal-slot" onclick="goTo('discover')">
+        <div class="slot-add-icon">+</div>
+        <div class="slot-add-label">Add Dinner</div>
+      </div>
+      <div class="meal-slot" onclick="goTo('discover')">
+        <div class="slot-add-icon">+</div>
+        <div class="slot-add-label">Add Snack</div>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="goTo('shopping')">🛒 Generate Shopping List</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== COMMUNITY ======== -->
+<div class="screen hidden" id="screen-community">
+  <div class="scroll-area">
+    <div class="topbar">
+      <div style="font-family:'Poppins',sans-serif;font-size:18px;font-weight:700">Community 🌍</div>
+      <div class="flex gap-8"><div class="icon-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div><div class="avatar-sm" onclick="goTo('profile')">SP</div></div>
+    </div>
+    <div class="filter-row">
+      <div class="filter-chip on">All</div>
+      <div class="filter-chip">🇮🇳 South Asian</div>
+      <div class="filter-chip">🇯🇵 Japanese</div>
+      <div class="filter-chip">🇮🇹 Italian</div>
+      <div class="filter-chip">🌍 African</div>
+      <div class="filter-chip">🇲🇽 Mexican</div>
+    </div>
+    <div class="comm-card" onclick="openRecipe('dal')">
+      <div class="comm-img" style="background:linear-gradient(135deg,#fff3cd,#ffe082)">🍛</div>
+      <div class="comm-body">
+        <div class="comm-author"><div class="comm-av" style="background:#E07A5F">PR</div><div><div class="comm-name">Priya Ramachandran</div><div class="comm-loc">Chennai, India 🇮🇳</div></div></div>
+        <div class="comm-title">Chettinad Pepper Chicken</div>
+        <div class="comm-story">My grandmother made this every Diwali. The secret is freshly ground black pepper and marathi mokku. This recipe has been in our family for 4 generations, passed down with love and a lot of patience.</div>
+        <div class="comm-actions">
+          <div class="comm-action"><span>❤️</span> 284 likes</div>
+          <div class="comm-action"><span>💬</span> 48 comments</div>
+          <div class="comm-action"><span>⭐</span> 4.9</div>
+        </div>
+      </div>
+    </div>
+    <div class="comm-card" onclick="openRecipe('biryani')">
+      <div class="comm-img" style="background:linear-gradient(135deg,#f5f0ff,#e5d5ff)">🍲</div>
+      <div class="comm-body">
+        <div class="comm-author"><div class="comm-av" style="background:#5C6BC0">AK</div><div><div class="comm-name">Ahmed Khalid</div><div class="comm-loc">Hyderabad, India 🇮🇳</div></div></div>
+        <div class="comm-title">Authentic Hyderabadi Biryani</div>
+        <div class="comm-story">The dum cooking technique seals all the flavours inside. I learned this from the royal kitchens of Nizam's descendants. Patience is the key ingredient — you cannot rush biryani.</div>
+        <div class="comm-actions">
+          <div class="comm-action"><span>❤️</span> 512 likes</div>
+          <div class="comm-action"><span>💬</span> 97 comments</div>
+          <div class="comm-action"><span>⭐</span> 4.9</div>
+        </div>
+      </div>
+    </div>
+    <div class="comm-card" onclick="openRecipe('ramen')">
+      <div class="comm-img" style="background:linear-gradient(135deg,#e8f5ff,#b8dfff)">🍜</div>
+      <div class="comm-body">
+        <div class="comm-author"><div class="comm-av" style="background:#26A69A">YT</div><div><div class="comm-name">Yuki Tanaka</div><div class="comm-loc">Fukuoka, Japan 🇯🇵</div></div></div>
+        <div class="comm-title">Hakata Tonkotsu Ramen</div>
+        <div class="comm-story">True tonkotsu requires 12 hours of bone simmering. My family's ramen shop has been in Fukuoka since 1968. The milky-white broth is our art form — every bowl tells our story.</div>
+        <div class="comm-actions">
+          <div class="comm-action"><span>❤️</span> 378 likes</div>
+          <div class="comm-action"><span>💬</span> 62 comments</div>
+          <div class="comm-action"><span>⭐</span> 4.8</div>
+        </div>
+      </div>
+    </div>
+    <div style="height:90px"></div>
+  </div>
+  <button class="comm-fab" onclick="goTo('community')">
+    <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+</div>
+
+<!-- ======== RECIPE DETAIL ======== -->
+<div class="screen hidden" id="screen-recipe">
+  <div style="position:relative;flex-shrink:0">
+    <div class="recipe-hero" id="recipe-hero" style="background:linear-gradient(135deg,#f5e9d8,#ffd4b8)">
+      <div id="recipe-hero-em" style="font-size:90px">🍲</div>
+      <div class="recipe-hero-overlay"></div>
+    </div>
+    <div class="recipe-hero-actions">
+      <button class="hero-icon-btn" onclick="goBack()"><svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg></button>
+      <div class="flex gap-8">
+        <button class="hero-icon-btn" id="fav-btn" onclick="toggleFav()"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></button>
+        <button class="hero-icon-btn"><svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-area" style="padding-bottom:100px">
+    <div style="padding:20px 20px 0">
+      <div id="recipe-tags" class="flex gap-8 mb-8"><span class="tag tag-orange">Comfort</span><span class="tag tag-green">Vegetarian</span></div>
+      <h1 id="recipe-name" style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700;line-height:1.2;margin-bottom:10px">Masoor Dal Tadka</h1>
+      <div class="flex items-center gap-8 mb-8">
+        <div class="rating"><span class="star-on">★</span><span class="star-on">★</span><span class="star-on">★</span><span class="star-on">★</span><span class="star-on">★</span></div>
+        <span class="text-sm text-muted">4.8 (284 reviews)</span>
+      </div>
+      <div class="flex gap-8 mb-20" style="font-size:13px;color:var(--text2)">
+        <span>⏱ <strong id="recipe-time">30 min</strong></span>
+        <span>👤 Serves <strong>2</strong></span>
+        <span>📊 <strong>Easy</strong></span>
+        <span>🌶 <strong>Mild</strong></span>
+      </div>
+      <div class="story-block mb-20">
+        <div class="story-label">CULTURAL STORY</div>
+        <p class="story-text" id="recipe-story">Dal Tadka has roots in Punjabi cuisine, dating back centuries. The word "tadka" means tempering — a technique where spices are bloomed in hot ghee to release their essential oils. Every region in India has their own tadka secret. This version uses a double tempering technique for maximum flavour depth.</p>
+      </div>
+    </div>
+    <div class="nutr-strip px-20 mb-20">
+      <div class="nutr-box"><div class="nutr-val" id="nutr-cal">320</div><div class="nutr-label">CALORIES</div></div>
+      <div class="nutr-box"><div class="nutr-val" id="nutr-pro">18g</div><div class="nutr-label">PROTEIN</div></div>
+      <div class="nutr-box"><div class="nutr-val" id="nutr-fat">8g</div><div class="nutr-label">FAT</div></div>
+      <div class="nutr-box"><div class="nutr-val" id="nutr-carb">42g</div><div class="nutr-label">CARBS</div></div>
+    </div>
+    <div class="px-20 mb-20">
+      <div class="section-title mb-12">Ingredients</div>
+      <div id="ingredients-list">
+        <div class="ing-row"><div class="ing-dot have"></div><span class="ing-name">Red Lentils (Masoor Dal)</span><span class="ing-qty">1 cup</span></div>
+        <div class="ing-row"><div class="ing-dot have"></div><span class="ing-name">Onion, finely chopped</span><span class="ing-qty">1 large</span></div>
+        <div class="ing-row"><div class="ing-dot have"></div><span class="ing-name">Tomatoes, chopped</span><span class="ing-qty">2 medium</span></div>
+        <div class="ing-row"><div class="ing-dot need"></div><span class="ing-name">Ghee or butter</span><span class="ing-qty">2 tbsp</span></div>
+        <div class="ing-row"><div class="ing-dot have"></div><span class="ing-name">Cumin seeds</span><span class="ing-qty">1 tsp</span></div>
+        <div class="ing-row"><div class="ing-dot have"></div><span class="ing-name">Garlic, minced</span><span class="ing-qty">4 cloves</span></div>
+        <div class="ing-row"><div class="ing-dot need"></div><span class="ing-name">Red chilli powder</span><span class="ing-qty">1 tsp</span></div>
+        <div class="ing-row"><div class="ing-dot have"></div><span class="ing-name">Turmeric powder</span><span class="ing-qty">½ tsp</span></div>
+        <div class="ing-row"><div class="ing-dot need"></div><span class="ing-name">Dried red chilies</span><span class="ing-qty">2 whole</span></div>
+        <div class="ing-row" style="border:none"><div class="ing-dot have"></div><span class="ing-name">Fresh coriander</span><span class="ing-qty">handful</span></div>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--text3)"><span style="color:var(--sage);font-weight:700">●</span> In your pantry &nbsp; <span style="color:var(--orange);font-weight:700">●</span> Need to buy</div>
+    </div>
+    <div class="px-20 mb-20">
+      <div class="section-title mb-12">Step-by-Step</div>
+      <div class="gap-col" style="padding:0">
+        <div class="step-item"><div class="step-num">1</div><div><div class="step-text">Rinse 1 cup masoor dal until water runs clear. Soak for 15 minutes, then pressure cook with 2.5 cups water and a pinch of turmeric for 3 whistles.</div><div class="timer-btn">⏱ Set 20 min timer</div></div></div>
+        <div class="step-item"><div class="step-num">2</div><div class="step-text">Heat 1 tbsp ghee in a heavy pan. Add cumin seeds and let them splutter for 30 seconds. Add minced garlic and sauté on medium heat until golden (about 2 minutes).</div></div>
+        <div class="step-item"><div class="step-num">3</div><div><div class="step-text">Add chopped onions and cook until translucent (5 minutes). Add tomatoes, red chilli powder, and salt. Cook until oil separates from the masala.</div><div class="timer-btn">⏱ Set 8 min timer</div></div></div>
+        <div class="step-item"><div class="step-num">4</div><div><div class="step-text">Pour the cooked dal into the masala base. Add ½ cup water to adjust consistency. Bring to a boil then simmer on low heat.</div><div class="timer-btn">⏱ Set 10 min timer</div></div></div>
+        <div class="step-item"><div class="step-num">5</div><div class="step-text">For the final tadka: heat remaining ghee until smoking hot. Add dried red chilies and pour the sizzling tadka directly over the dal. Garnish with fresh coriander and serve immediately.</div></div>
+      </div>
+    </div>
+    <div class="px-20" style="display:flex;gap:10px">
+      <button class="btn btn-outline" style="flex:1" onclick="goTo('plan')">+ Meal Plan</button>
+      <button class="btn btn-primary" style="flex:1" onclick="goTo('shopping')">🛒 Shopping List</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== AI CHEF ======== -->
+<div class="screen hidden" id="screen-ai" style="background:var(--bg)">
+  <div class="ai-topbar">
+    <button class="hero-icon-btn" style="background:var(--card);border:1px solid var(--border)" onclick="goBack()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15,18 9,12 15,6"/></svg></button>
+    <div class="ai-avatar">🤖</div>
+    <div><div class="ai-name">AI Chef</div><div class="ai-status"><span class="online-dot"></span> Online · Claude</div></div>
+    <div style="margin-left:auto"><button class="btn btn-ghost btn-sm" onclick="showApiModal()">⚙️ API Key</button></div>
+  </div>
+  <div class="chat-area" id="chat-area">
+    <div class="bubble ai">👋 Hi! I'm your AI Chef, powered by Claude. I can suggest recipes based on your mood, help with ingredient substitutions, create meal plans, and share cultural food stories. What can I cook up for you today?</div>
+    <div class="quick-chips">
+      <div class="qchip" onclick="quickSend('Suggest comfort food for when I feel stressed')">Comfort food ideas 🤗</div>
+      <div class="qchip" onclick="quickSend('What can I cook with tomatoes, onions, dal and rice in my pantry?')">Cook from pantry 🧺</div>
+      <div class="qchip" onclick="quickSend('Give me a healthy 1500 calorie meal plan for today')">Daily meal plan 📅</div>
+      <div class="qchip" onclick="quickSend('Tell me the cultural story behind Biryani')">Cultural stories 🌍</div>
+    </div>
+  </div>
+  <div class="chat-input-row">
+    <input class="chat-input-box" id="chat-input" placeholder="Ask about recipes, nutrition, techniques…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"/>
+    <button class="chat-send" onclick="sendChat()"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+  </div>
+</div>
+
+<!-- ======== SHOPPING LIST ======== -->
+<div class="screen hidden" id="screen-shopping">
+  <div class="scroll-area">
+    <div class="topbar">
+      <div class="back-row" onclick="goBack()"><svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg><span>Back</span></div>
+      <div style="font-family:'Poppins',sans-serif;font-size:16px;font-weight:700">Shopping List</div>
+      <button class="btn btn-ghost btn-sm">Share</button>
+    </div>
+    <div style="padding:8px 20px 16px;font-size:13px;color:var(--text2)">From: Masoor Dal Tadka · Avocado Toast</div>
+    <div class="cat-label">PRODUCE</div>
+    <div class="card" style="margin:0 20px;border-radius:var(--radius)">
+      <div class="shop-item" onclick="toggleShop(this)"><div class="shop-check"></div><span class="shop-name">Ghee or butter</span><span class="shop-qty">2 tbsp</span></div>
+      <div class="shop-item" onclick="toggleShop(this)"><div class="shop-check"></div><span class="shop-name">Red chilli powder</span><span class="shop-qty">1 pack</span></div>
+      <div class="shop-item" onclick="toggleShop(this)"><div class="shop-check"></div><span class="shop-name">Dried red chilies</span><span class="shop-qty">100g</span></div>
+      <div class="shop-item" onclick="toggleShop(this)"><div class="shop-check"></div><span class="shop-name">Avocado</span><span class="shop-qty">2 pieces</span></div>
+      <div class="shop-item" style="border-bottom:none" onclick="toggleShop(this)"><div class="shop-check"></div><span class="shop-name">Sourdough bread</span><span class="shop-qty">1 loaf</span></div>
+    </div>
+    <div class="cat-label">DAIRY & EGGS</div>
+    <div class="card" style="margin:0 20px;border-radius:var(--radius)">
+      <div class="shop-item" onclick="toggleShop(this)"><div class="shop-check done"></div><span class="shop-name">Eggs</span><span class="shop-qty">Already have</span></div>
+      <div class="shop-item" style="border-bottom:none" onclick="toggleShop(this)"><div class="shop-check"></div><span class="shop-name">Butter</span><span class="shop-qty">100g</span></div>
+    </div>
+    <div style="padding:20px 20px 0" class="pb-nav">
+      <button class="btn btn-primary btn-full">✓ Mark All as Bought</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== PROFILE ======== -->
+<div class="screen hidden" id="screen-profile">
+  <div class="scroll-area">
+    <div class="profile-hero">
+      <div class="profile-avatar-lg">👨‍🍳</div>
+      <div class="profile-name">Siddharth Patel</div>
+      <div class="profile-loc">Hyderabad, India 🇮🇳</div>
+      <div class="profile-stats">
+        <div class="stat"><div class="pstat-num">47</div><div class="pstat-label">Cooked</div></div>
+        <div class="stat"><div class="pstat-num">12</div><div class="pstat-label">Shared</div></div>
+        <div class="stat"><div class="pstat-num">284</div><div class="pstat-label">Followers</div></div>
+        <div class="stat"><div class="pstat-num">156</div><div class="pstat-label">Following</div></div>
+      </div>
+    </div>
+    <div style="padding:14px 20px;border-bottom:1px solid var(--border2)">
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <span class="tag tag-green">🌿 Vegetarian</span>
+        <span class="tag tag-orange">💪 Build Muscle</span>
+        <span class="tag tag-gray">🇮🇳 South Asian</span>
+      </div>
+    </div>
+    <div style="padding:14px 20px;border-bottom:1px solid var(--border2)">
+      <div style="font-size:12px;font-weight:700;color:var(--text3);letter-spacing:.5px;margin-bottom:10px">ACHIEVEMENTS</div>
+      <div class="achievement-row">
+        <div class="badge-card"><div class="badge-em">🔥</div><div class="badge-name">7-Day Streak</div></div>
+        <div class="badge-card"><div class="badge-em">🌍</div><div class="badge-name">World Explorer</div></div>
+        <div class="badge-card"><div class="badge-em">♻️</div><div class="badge-name">Zero Waste</div></div>
+        <div class="badge-card"><div class="badge-em">⭐</div><div class="badge-name">Top Rated</div></div>
+        <div class="badge-card"><div class="badge-em">👨‍🍳</div><div class="badge-name">Master Chef</div></div>
+      </div>
+    </div>
+    <div class="tab-bar">
+      <div class="tab on">Saved</div>
+      <div class="tab">My Recipes</div>
+      <div class="tab">Tried</div>
+    </div>
+    <div class="recipe-grid" style="padding-top:16px">
+      <div class="card" onclick="openRecipe('dal')" style="cursor:pointer"><div class="recipe-thumb">🍲</div><div class="card-body"><div class="recipe-card-title">Masoor Dal Tadka</div></div></div>
+      <div class="card" onclick="openRecipe('biryani')" style="cursor:pointer"><div class="recipe-thumb yellow-bg">🍛</div><div class="card-body"><div class="recipe-card-title">Dum Biryani</div></div></div>
+      <div class="card" onclick="openRecipe('ramen')" style="cursor:pointer"><div class="recipe-thumb blue-bg">🍜</div><div class="card-body"><div class="recipe-card-title">Tonkotsu Ramen</div></div></div>
+      <div class="card" onclick="openRecipe('curry')" style="cursor:pointer"><div class="recipe-thumb green-bg">🥗</div><div class="card-body"><div class="recipe-card-title">Thai Green Curry</div></div></div>
+    </div>
+    <div style="padding:20px 20px 0" class="pb-nav">
+      <button class="btn btn-outline btn-full" onclick="goTo('settings')">⚙️ Settings & Preferences</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== SETTINGS ======== -->
+<div class="screen hidden" id="screen-settings">
+  <div class="scroll-area">
+    <div class="topbar">
+      <div class="back-row" onclick="goBack()"><svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg><span>Settings</span></div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">Account</div>
+      <div class="card" style="border-radius:var(--radius);overflow:hidden">
+        <div class="settings-item"><div class="settings-icon" style="background:#FFF4EF">👤</div><span class="settings-label">Edit Profile</span><div class="settings-arrow"><svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg></div></div>
+        <div class="settings-item"><div class="settings-icon" style="background:var(--orange-light)">🔒</div><span class="settings-label">Privacy & Security</span><div class="settings-arrow"><svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg></div></div>
+        <div class="settings-item"><div class="settings-icon" style="background:#F0F5EA">🌿</div><span class="settings-label">Dietary Preferences</span><div class="settings-arrow"><svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg></div></div>
+        <div class="settings-item"><div class="settings-icon" style="background:#F0F5EA">🎯</div><span class="settings-label">Health Goals</span><div class="settings-arrow"><svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg></div></div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">Notifications</div>
+      <div class="card" style="border-radius:var(--radius);overflow:hidden">
+        <div class="settings-item"><div class="settings-icon" style="background:#FFF4EF">🍽️</div><span class="settings-label">Meal Reminders</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="settings-item"><div class="settings-icon" style="background:var(--green-light)">🌱</div><span class="settings-label">Expiry Alerts</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+        <div class="settings-item"><div class="settings-icon" style="background:#E3F2FD">👥</div><span class="settings-label">Community Activity</span><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">AI Chef</div>
+      <div class="card" style="border-radius:var(--radius);overflow:hidden">
+        <div class="settings-item" onclick="showApiModal()"><div class="settings-icon" style="background:#F3E5F5">🤖</div><span class="settings-label">Set Anthropic API Key</span><div class="settings-arrow"><svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg></div></div>
+      </div>
+    </div>
+    <div class="settings-section pb-nav">
+      <div class="settings-title">Danger Zone</div>
+      <div class="card" style="border-radius:var(--radius);overflow:hidden">
+        <div class="settings-item" onclick="localStorage.clear();location.reload()"><div class="settings-icon" style="background:#FFEBEE">🚪</div><span class="settings-label" style="color:#E53935">Sign Out</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== NOTIFICATIONS ======== -->
+<div class="screen hidden" id="screen-notifications">
+  <div class="scroll-area">
+    <div class="topbar">
+      <div class="back-row" onclick="goBack()"><svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg><span>Notifications</span></div>
+      <span style="font-size:12px;color:var(--orange);cursor:pointer">Mark all read</span>
+    </div>
+    <div class="card" style="margin:0 20px;border-radius:var(--radius);overflow:hidden">
+      <div class="settings-item" style="border-bottom:1px solid var(--border2)"><div style="font-size:28px">🔥</div><div style="flex:1"><div style="font-size:13px;font-weight:600">7-day cooking streak!</div><div style="font-size:11px;color:var(--text3)">You've cooked every day this week 🎉</div></div><div style="font-size:10px;color:var(--text3)">Now</div></div>
+      <div class="settings-item" style="border-bottom:1px solid var(--border2)"><div style="font-size:28px">🥬</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Spinach expiring tomorrow</div><div style="font-size:11px;color:var(--text3)">2 recipes use your expiring ingredients</div></div><div style="font-size:10px;color:var(--text3)">1h ago</div></div>
+      <div class="settings-item" style="border-bottom:1px solid var(--border2)"><div style="font-size:28px">❤️</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Priya liked your recipe</div><div style="font-size:11px;color:var(--text3)">Chana Masala got a new review!</div></div><div style="font-size:10px;color:var(--text3)">2h ago</div></div>
+      <div class="settings-item"><div style="font-size:28px">🌍</div><div style="flex:1"><div style="font-size:13px;font-weight:600">New cultural recipe</div><div style="font-size:11px;color:var(--text3)">Yuki shared Hakata Ramen from Japan</div></div><div style="font-size:10px;color:var(--text3)">Yesterday</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== BOTTOM NAV ======== -->
+<nav id="bottom-nav">
+  <button class="nav-item" id="nav-home" onclick="goTo('home')">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home
+  </button>
+  <button class="nav-item" id="nav-discover" onclick="goTo('discover')">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Discover
+  </button>
+  <div class="nav-scan-wrap">
+    <div class="scan-fab" onclick="goTo('pantry')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="3" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="21"/><line x1="3" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="21" y2="12"/></svg>
+    </div>
+  </div>
+  <button class="nav-item" id="nav-plan" onclick="goTo('plan')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Plan
+  </button>
+  <button class="nav-item" id="nav-community" onclick="goTo('community')">
+    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Community
+  </button>
+</nav>
+
+<!-- ======== API KEY MODAL ======== -->
+<div id="api-modal" style="display:none" onclick="if(event.target===this)closeApiModal()">
+  <div class="modal-overlay" onclick="if(event.target===this)closeApiModal()">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-title">🤖 AI Chef Setup</div>
+      <div class="modal-sub">To use the AI Chef powered by Claude, you need an Anthropic API key. Your key is stored only in your browser — never sent anywhere except Anthropic's servers.</div>
+      <input class="modal-input" id="api-key-input" type="password" placeholder="sk-ant-api03-…" />
+      <a class="modal-link" href="https://console.anthropic.com/account/keys" target="_blank">→ Get your free API key at console.anthropic.com</a>
+      <button class="btn btn-primary btn-full" onclick="saveApiKey()">Save & Enable AI Chef</button>
+      <button class="btn btn-ghost btn-full mt-8" onclick="closeApiModal()">Skip for now</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ======== STATE ========
+let currentScreen = 'onboard';
+let previousScreen = 'home';
+let chatHistory = [];
+let apiKey = localStorage.getItem('kookzy_api_key') || '';
+let favRecipes = new Set(JSON.parse(localStorage.getItem('kookzy_favs') || '[]'));
+
+// ======== RECIPE DATA ========
+const RECIPES = {
+  dal: {
+    em: '🍲', bg: 'linear-gradient(135deg,#f5e9d8,#ffd4b8)',
+    name: 'Masoor Dal Tadka', time: '30 min',
+    tags: '<span class="tag tag-orange">Comfort</span><span class="tag tag-green">Vegetarian</span>',
+    story: 'Dal Tadka has roots in Punjabi cuisine, dating back centuries. The word "tadka" means tempering — a technique where spices are bloomed in hot ghee to release their essential oils. Every region in India has their own tadka secret. This version uses a double tempering technique for maximum flavour depth.',
+    cal:'320', pro:'18g', fat:'8g', carb:'42g',
+    ingredients:[
+      {have:true,name:'Red Lentils (Masoor Dal)',qty:'1 cup'},
+      {have:true,name:'Onion, finely chopped',qty:'1 large'},
+      {have:true,name:'Tomatoes, chopped',qty:'2 medium'},
+      {have:false,name:'Ghee or butter',qty:'2 tbsp'},
+      {have:true,name:'Cumin seeds',qty:'1 tsp'},
+      {have:true,name:'Garlic, minced',qty:'4 cloves'},
+      {have:false,name:'Red chilli powder',qty:'1 tsp'},
+    ]
+  },
+  biryani: {
+    em: '🍛', bg: 'linear-gradient(135deg,#fdf3d0,#fde68a)',
+    name: 'Hyderabadi Dum Biryani', time: '90 min',
+    tags: '<span class="tag tag-orange">Festive</span><span class="tag tag-gray">Mughal</span>',
+    story: 'Dum Biryani was born in the royal kitchens of the Nizams of Hyderabad in the 17th century. "Dum" means slow-cooking sealed with dough — letting rice and meat perfume each other for hours. The saffron-infused rice layered over slow-braised meat is considered the pinnacle of South Asian culinary art.',
+    cal:'620', pro:'38g', fat:'24g', carb:'72g',
+    ingredients:[
+      {have:true,name:'Basmati Rice',qty:'2 cups'},
+      {have:true,name:'Chicken, bone-in pieces',qty:'750g'},
+      {have:true,name:'Yogurt',qty:'1 cup'},
+      {have:false,name:'Saffron',qty:'pinch'},
+      {have:true,name:'Onions, thinly sliced',qty:'3 large'},
+      {have:false,name:'Dum Biryani masala',qty:'2 tbsp'},
+      {have:true,name:'Mint leaves',qty:'handful'},
+    ]
+  },
+  ramen: {
+    em: '🍜', bg: 'linear-gradient(135deg,#d6ebf8,#b0d8f2)',
+    name: 'Hakata Tonkotsu Ramen', time: '4 hrs',
+    tags: '<span class="tag tag-gray">Japanese</span><span class="tag tag-orange">Umami</span>',
+    story: 'Tonkotsu ramen originated in Fukuoka\'s Hakata district in 1941. The milky-white broth comes from pork bones simmered for 12+ hours under high heat, emulsifying collagen into the liquid. It\'s considered the ultimate expression of Japanese patience and the Umami philosophy.',
+    cal:'580', pro:'32g', fat:'22g', carb:'65g',
+    ingredients:[
+      {have:false,name:'Pork trotters or neck bones',qty:'1kg'},
+      {have:false,name:'Ramen noodles',qty:'200g'},
+      {have:true,name:'Eggs',qty:'4 large'},
+      {have:false,name:'Chashu pork belly',qty:'300g'},
+      {have:true,name:'Garlic',qty:'1 head'},
+      {have:false,name:'Nori sheets',qty:'4 sheets'},
+      {have:false,name:'Sesame seeds',qty:'2 tbsp'},
+    ]
+  },
+  curry: {
+    em: '🥘', bg: 'linear-gradient(135deg,#dff0d2,#c6e6a4)',
+    name: 'Thai Green Curry', time: '40 min',
+    tags: '<span class="tag tag-gray">Thai</span><span class="tag tag-green">Vegetarian</span>',
+    story: 'Thai green curry (Kaeng Khiao Wan) is considered the most complex of Thai curries, balancing the heat of green chilies with the cooling sweetness of coconut milk. The green paste recipes vary by family, passed down through generations of Thai home cooks.',
+    cal:'420', pro:'22g', fat:'28g', carb:'24g',
+    ingredients:[
+      {have:false,name:'Green curry paste',qty:'3 tbsp'},
+      {have:false,name:'Coconut milk',qty:'400ml'},
+      {have:true,name:'Vegetables (zucchini, bell peppers)',qty:'300g'},
+      {have:false,name:'Thai basil',qty:'handful'},
+      {have:false,name:'Kaffir lime leaves',qty:'4 leaves'},
+      {have:false,name:'Fish sauce or soy sauce',qty:'2 tbsp'},
+      {have:true,name:'Garlic and ginger',qty:'2 cloves each'},
+    ]
+  },
+  pasta: {
+    em: '🍝', bg: 'linear-gradient(135deg,#fde6e6,#f9c0c0)',
+    name: 'Pesto Pasta', time: '25 min',
+    tags: '<span class="tag tag-gray">Italian</span><span class="tag tag-green">Vegetarian</span>',
+    story: 'Pesto alla Genovese originates from Genoa in Liguria, Italy. The name comes from the Genoese verb pestâ (to pound, to crush) — a reference to the mortar-and-pestle preparation. Authentic pesto uses Genovese basil DOP, Parmigiano Reggiano, and Ligurian olive oil.',
+    cal:'490', pro:'16g', fat:'26g', carb:'52g',
+    ingredients:[
+      {have:false,name:'Spaghetti or penne',qty:'200g'},
+      {have:false,name:'Fresh basil leaves',qty:'2 cups'},
+      {have:false,name:'Pine nuts',qty:'50g'},
+      {have:false,name:'Parmesan, grated',qty:'50g'},
+      {have:true,name:'Garlic cloves',qty:'3'},
+      {have:false,name:'Extra virgin olive oil',qty:'100ml'},
+      {have:true,name:'Salt and pepper',qty:'to taste'},
+    ]
+  },
+  shawarma: {
+    em: '🥙', bg: 'linear-gradient(135deg,#fdf3d0,#fde68a)',
+    name: 'Chicken Shawarma Wrap', time: '35 min',
+    tags: '<span class="tag tag-gray">Middle Eastern</span>',
+    story: 'Shawarma is believed to have originated in Ottoman-era Turkey as "çevirme" (turning meat). The technique of stacking seasoned meat on a vertical rotisserie spread across the Levant and became a staple of street food culture from Beirut to Baghdad, each city adding its own spice signature.',
+    cal:'520', pro:'34g', fat:'18g', carb:'52g',
+    ingredients:[
+      {have:true,name:'Chicken thighs',qty:'500g'},
+      {have:false,name:'Flatbreads',qty:'4 pieces'},
+      {have:false,name:'Shawarma spice mix',qty:'2 tbsp'},
+      {have:true,name:'Yogurt (for sauce)',qty:'½ cup'},
+      {have:true,name:'Garlic',qty:'4 cloves'},
+      {have:true,name:'Tomatoes and cucumber',qty:'2 each'},
+      {have:false,name:'Tahini',qty:'3 tbsp'},
+    ]
+  }
+};
+
+// ======== NAVIGATION ========
+const navScreens = ['home','discover','plan','community'];
+
+function goTo(name) {
+  const old = document.getElementById('screen-' + currentScreen);
+  const next = document.getElementById('screen-' + name);
+  if (!next) return;
+  if (old) old.classList.add('hidden');
+  next.classList.remove('hidden');
+  previousScreen = currentScreen;
+  currentScreen = name;
+  const nav = document.getElementById('bottom-nav');
+  if (['onboard','ai','recipe','shopping','settings','notifications'].includes(name)) {
+    nav.style.display = 'none';
+  } else {
+    nav.style.display = 'flex';
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    const nb = document.getElementById('nav-' + name);
+    if (nb) nb.classList.add('active');
+  }
+  // Scroll to top
+  const sa = next.querySelector('.scroll-area');
+  if (sa) sa.scrollTop = 0;
+}
+
+function goBack() { goTo(previousScreen || 'home'); }
+
+// ======== ONBOARDING ========
+let obIdx = 0;
+function obNext(idx) {
+  document.getElementById('ob-' + obIdx).classList.add('prev');
+  document.getElementById('ob-' + obIdx).classList.remove('current');
+  document.getElementById('ob-' + idx).classList.remove('next');
+  document.getElementById('ob-' + idx).classList.add('current');
+  obIdx = idx;
+}
+function toggleOpt(el) { el.classList.toggle('on'); }
+function finishOnboard() {
+  localStorage.setItem('kookzy_onboarded', '1');
+  goTo('home');
+}
+
+// ======== MOOD ========
+function selectMood(el) {
+  document.querySelectorAll('.mood-chip').forEach(c => c.classList.remove('on'));
+  el.classList.add('on');
+}
+
+// ======== RECIPE ========
+function openRecipe(id) {
+  const r = RECIPES[id] || RECIPES.dal;
+  document.getElementById('recipe-hero').style.background = r.bg;
+  document.getElementById('recipe-hero-em').textContent = r.em;
+  document.getElementById('recipe-name').textContent = r.name;
+  document.getElementById('recipe-time').textContent = r.time;
+  document.getElementById('recipe-tags').innerHTML = r.tags;
+  document.getElementById('recipe-story').textContent = r.story;
+  document.getElementById('nutr-cal').textContent = r.cal;
+  document.getElementById('nutr-pro').textContent = r.pro;
+  document.getElementById('nutr-fat').textContent = r.fat;
+  document.getElementById('nutr-carb').textContent = r.carb;
+  // Ingredients
+  const list = document.getElementById('ingredients-list');
+  list.innerHTML = (r.ingredients || []).map(i =>
+    `<div class="ing-row"><div class="ing-dot ${i.have ? 'have' : 'need'}"></div><span class="ing-name">${i.name}</span><span class="ing-qty">${i.qty}</span></div>`
+  ).join('');
+  // Fav button
+  const favBtn = document.getElementById('fav-btn');
+  favBtn.querySelector('svg').style.fill = favRecipes.has(id) ? 'white' : 'none';
+  favBtn.dataset.rid = id;
+  goTo('recipe');
+}
+
+function toggleFav() {
+  const rid = document.getElementById('fav-btn').dataset.rid;
+  const svg = document.querySelector('#fav-btn svg');
+  if (favRecipes.has(rid)) {
+    favRecipes.delete(rid);
+    svg.style.fill = 'none';
+  } else {
+    favRecipes.add(rid);
+    svg.style.fill = 'white';
+  }
+  localStorage.setItem('kookzy_favs', JSON.stringify([...favRecipes]));
+}
+
+// ======== SHOPPING ========
+function toggleShop(el) {
+  el.classList.toggle('checked');
+  el.querySelector('.shop-check').classList.toggle('done');
+}
+
+// ======== PLAN ========
+document.querySelectorAll('.day-pill').forEach(p => {
+  p.addEventListener('click', function() {
+    document.querySelectorAll('.day-pill').forEach(d => d.classList.remove('on'));
+    this.classList.add('on');
+  });
+});
+
+// ======== FILTER CHIPS ========
+document.querySelectorAll('.filter-chip').forEach(c => {
+  c.addEventListener('click', function() {
+    this.closest('.filter-row').querySelectorAll('.filter-chip').forEach(x => x.classList.remove('on'));
+    this.classList.add('on');
+  });
+});
+
+// ======== AI CHEF ========
+function showApiModal() {
+  document.getElementById('api-modal').style.display = 'flex';
+  const saved = localStorage.getItem('kookzy_api_key') || '';
+  if (saved) document.getElementById('api-key-input').value = saved;
+}
+function closeApiModal() { document.getElementById('api-modal').style.display = 'none'; }
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (key) {
+    apiKey = key;
+    localStorage.setItem('kookzy_api_key', key);
+    closeApiModal();
+    goTo('ai');
+  }
+}
+
+function addBubble(html, type) {
+  const area = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.className = `bubble ${type}`;
+  div.innerHTML = html;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+  return div;
+}
+
+function quickSend(text) {
+  document.getElementById('chat-input').value = text;
+  sendChat();
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  if (!apiKey) { showApiModal(); return; }
+  input.value = '';
+  addBubble(text, 'user');
+  chatHistory.push({ role: 'user', content: text });
+  const typing = addBubble('<div class="typing-dots"><span></span><span></span><span></span></div>', 'ai');
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: 'You are an enthusiastic, warm AI Chef assistant in the Kookzy cooking app. You specialize in: recipe suggestions based on mood and pantry ingredients, cooking techniques, ingredient substitutions, meal planning, nutrition advice, and cultural food stories from around the world. Keep responses warm, practical, and concise (max 3-4 paragraphs). Use food emojis sparingly but effectively. You are especially knowledgeable about South Asian, Japanese, Italian, Mexican, Thai, and African cuisines. Always give actionable, specific advice. When recommending recipes, include estimated time and difficulty.',
+        messages: chatHistory
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const reply = data.content?.map(c => c.text || '').join('') || 'Something went wrong — please try again!';
+    typing.innerHTML = reply.replace(/\n\n/g, '<br><br>').replace(/\n/g, '<br>');
+    chatHistory.push({ role: 'assistant', content: reply });
+  } catch(e) {
+    typing.innerHTML = `⚠️ ${e.message.includes('API') ? 'Invalid API key. Please check your key in Settings.' : 'Could not connect. Please check your internet connection and API key.'}`;
+  }
+}
+
+// ======== PROFILE TABS ========
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', function() {
+    this.closest('.tab-bar').querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
+    this.classList.add('on');
+  });
+});
+
+// ======== COMM ACTIONS ========
+document.querySelectorAll('.comm-action').forEach(a => {
+  a.addEventListener('click', function(e) { e.stopPropagation(); this.style.color = 'var(--orange)'; });
+});
+
+// ======== INIT ========
+window.addEventListener('DOMContentLoaded', () => {
+  // Check if already onboarded
+  if (localStorage.getItem('kookzy_onboarded')) {
+    goTo('home');
+  }
+  // Load saved API key
+  apiKey = localStorage.getItem('kookzy_api_key') || '';
+});
+</script>
+</body>
+</html>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('service-worker.js')
+        .then(function(registration) {
+          console.log('ServiceWorker registration successful with scope: ', registration.scope);
+        }, function(err) {
+          console.log('ServiceWorker registration failed: ', err);
+        });
+    });
+  }
+</script>

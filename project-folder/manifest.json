@@ -1,0 +1,23 @@
+{
+  "id": "/kookzy",
+  "name": "Kookzy",
+  "short_name": "Kookzy",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#FF6B35",
+  "orientation": "portrait",
+  "description": "Kookzy is an AI-powered cooking companion that suggests recipes based on your mood, helps you plan meals, and explores cultural food experiences.",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
